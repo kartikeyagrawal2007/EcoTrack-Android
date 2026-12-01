@@ -118,7 +118,6 @@ class ProofUploadSheet : BottomSheetDialogFragment() {
         binding.preview.isVisible = true
         binding.placeholder.isVisible = false
         binding.submitButton.isEnabled = true
-        binding.choosePhotoButton.setText(R.string.replace_photo)
     }
 
     private fun submit() {

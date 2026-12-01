@@ -45,7 +45,9 @@ class EventsFragment : Fragment() {
         val going = repository.toggleRsvp(userId, event.id)
         loadEvents()
         val message = getString(if (going) R.string.rsvp_added else R.string.rsvp_removed, event.title)
-        Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
+        Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT)
+            .setAnchorView(requireActivity().findViewById<View>(R.id.bottomNav)) // keep the tabs tappable
+            .show()
     }
 
     override fun onDestroyView() {

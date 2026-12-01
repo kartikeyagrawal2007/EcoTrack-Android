@@ -49,12 +49,11 @@
     <!-- Proof upload -->
     <string name="complete_challenge">Complete challenge</string>
     <string name="proof_instructions">Add a photo that shows you did it. You\'ll earn %1$d points.</string>
-    <string name="take_photo">Take photo</string>
-    <string name="choose_photo">Choose from gallery</string>
+    <string name="take_photo">Camera</string>
+    <string name="choose_photo">Gallery</string>
     <string name="submit_proof">Submit proof</string>
     <string name="proof_placeholder">No photo added yet</string>
     <string name="proof_preview_desc">Proof photo preview</string>
-    <string name="replace_photo">Replace photo</string>
     <string name="no_camera_app">No camera app found. Choose a photo from the gallery instead.</string>
     <string name="photo_save_failed">Couldn\'t save that photo. Try another one.</string>
     <string name="already_completed">You already completed this challenge today.</string>

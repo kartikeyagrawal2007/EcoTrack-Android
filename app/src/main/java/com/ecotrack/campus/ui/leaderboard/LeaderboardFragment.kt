@@ -28,8 +28,6 @@ class LeaderboardFragment : Fragment() {
         val me = entries.firstOrNull { it.isCurrentUser }
         if (me != null) {
             binding.yourRank.text = getString(R.string.your_rank, me.rank, entries.size)
-            // Scroll so the user's own row is visible when they are far down the list.
-            binding.leaderboardList.scrollToPosition(entries.indexOf(me))
         }
     }
 

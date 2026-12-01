@@ -85,6 +85,7 @@
             app:indicatorColor="@color/green_500"
             app:trackColor="@color/slate_200"
             app:trackCornerRadius="4dp"
+            app:trackStopIndicatorSize="0dp"
             app:trackThickness="8dp" />
 
         <TextView
