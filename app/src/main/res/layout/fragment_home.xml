@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_padding">
+
+        <!-- Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/avatar"
+                style="@style/Avatar"
+                android:layout_width="@dimen/avatar_md"
+                android:layout_height="@dimen/avatar_md"
+                tools:text="AK" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_12"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/Text.EcoTrack.Secondary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/welcome_back" />
+
+                <TextView
+                    android:id="@+id/userName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_primary"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    tools:text="Kartikey" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/pointsBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_points_badge"
+                android:drawablePadding="@dimen/space_4"
+                app:drawableTint="@color/amber_500"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="@dimen/space_12"
+                android:paddingVertical="@dimen/space_8"
+                android:textColor="@color/amber_600"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:drawableStartCompat="@drawable/ic_star"
+                tools:text="320 pts" />
+        </LinearLayout>
+
+        <!-- Daily progress -->
+        <TextView
+            android:id="@+id/todayProgressText"
+            style="@style/Text.EcoTrack.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            tools:text="1 of 8 done today" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/todayProgress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            app:indicatorColor="@color/green_500"
+            app:trackColor="@color/slate_200"
+            app:trackCornerRadius="4dp"
+            app:trackThickness="8dp" />
+
+        <TextView
+            style="@style/Text.EcoTrack.SectionTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:layout_marginBottom="@dimen/space_12"
+            android:text="@string/todays_challenge" />
+
+        <!-- Featured challenge -->
+        <LinearLayout
+            android:id="@+id/featuredCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_featured_card"
+            android:elevation="2dp"
+            android:orientation="vertical"
+            android:padding="@dimen/space_20">
+
+            <TextView
+                android:id="@+id/featuredCategory"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill"
+                android:backgroundTint="#33FFFFFF"
+                android:paddingHorizontal="@dimen/space_12"
+                android:paddingVertical="@dimen/space_4"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="Green" />
+
+            <TextView
+                android:id="@+id/featuredTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:textColor="@color/white"
+                android:textSize="21sp"
+                android:textStyle="bold"
+                tools:text="Use a reusable bottle today" />
+
+            <TextView
+                android:id="@+id/featuredDescription"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:alpha="0.9"
+                android:lineSpacingMultiplier="1.2"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                tools:text="Carry your own bottle and refill it at the campus water points." />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_16"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/featuredPoints"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:drawablePadding="@dimen/space_4"
+                    app:drawableTint="@color/white"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center_vertical"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    app:drawableStartCompat="@drawable/ic_star"
+                    tools:text="+50 pts" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/featuredButton"
+                    style="@style/Widget.EcoTrack.Button.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:backgroundTint="@color/white"
+                    android:text="@string/complete"
+                    android:textColor="@color/green_700"
+                    app:iconTint="@color/green_700" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            style="@style/Text.EcoTrack.SectionTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_32"
+            android:layout_marginBottom="@dimen/space_12"
+            android:text="@string/more_challenges" />
+
+        <TextView
+            android:id="@+id/allDoneText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_12"
+            android:background="@drawable/bg_date_box"
+            android:drawablePadding="@dimen/space_8"
+            app:drawableTint="@color/green_700"
+            android:gravity="center_vertical"
+            android:padding="@dimen/space_16"
+            android:text="@string/all_done_today"
+            android:textColor="@color/green_700"
+            android:textSize="14sp"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_check" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/challengeList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:nestedScrollingEnabled="false"
+            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+            tools:itemCount="3"
+            tools:listitem="@layout/item_challenge" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
