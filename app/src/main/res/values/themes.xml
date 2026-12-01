@@ -17,6 +17,17 @@
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
         <item name="colorOutline">@color/slate_300</item>
         <item name="colorOutlineVariant">@color/outline</item>
+        <!-- Neutral surfaces so cards, menus, sheets and the nav bar aren't tinted by the M3 baseline palette -->
+        <item name="colorSurfaceVariant">@color/slate_100</item>
+        <item name="colorSurfaceContainerLowest">@color/white</item>
+        <item name="colorSurfaceContainerLow">@color/white</item>
+        <item name="colorSurfaceContainer">@color/white</item>
+        <item name="colorSurfaceContainerHigh">@color/white</item>
+        <item name="colorSurfaceContainerHighest">@color/slate_100</item>
+        <!-- Cards, sheets and dialogs stay pure white instead of picking up a green elevation tint -->
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="colorControlActivated">@color/green_700</item>
+        <item name="colorPrimaryInverse">#A5D6A7</item>
         <item name="materialButtonStyle">@style/Widget.EcoTrack.Button</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.EcoTrack.BottomSheet</item>
     </style>
@@ -148,6 +159,7 @@
         <item name="android:gravity">center</item>
         <item name="android:inputType">number</item>
         <item name="android:maxLength">1</item>
+        <item name="android:cursorVisible">false</item>
         <item name="android:textSize">24sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/text_primary</item>

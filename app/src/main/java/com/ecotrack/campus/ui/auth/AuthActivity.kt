@@ -40,6 +40,7 @@ class AuthActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var resendTimer: CountDownTimer? = null
+    private var otpSnackbar: Snackbar? = null
 
     private var isLoginMode = false
     private var expectedOtp: String? = null
@@ -214,6 +215,7 @@ class AuthActivity : AppCompatActivity() {
 
     private fun showPhoneStep() {
         resendTimer?.cancel()
+        otpSnackbar?.dismiss()
         expectedOtp = null
         binding.otpStep.isVisible = false
         binding.otpError.isVisible = false
@@ -224,9 +226,11 @@ class AuthActivity : AppCompatActivity() {
     private fun sendOtp() {
         val otp = Random.nextInt(1000, 10000).toString()
         expectedOtp = otp
-        Snackbar.make(binding.root, getString(R.string.demo_otp_message, otp), Snackbar.LENGTH_LONG)
+        // Stays on screen until the code is filled in or the user leaves this step.
+        otpSnackbar?.dismiss()
+        otpSnackbar = Snackbar.make(binding.root, getString(R.string.demo_otp_message, otp), Snackbar.LENGTH_INDEFINITE)
             .setAction(R.string.autofill) { fillOtp(otp) }
-            .show()
+            .also { it.show() }
         startResendTimer()
     }
 
@@ -276,6 +280,7 @@ class AuthActivity : AppCompatActivity() {
     }
 
     private fun completeAuth() {
+        otpSnackbar?.dismiss()
         val phone = binding.phoneInput.text.toString().trim()
         val userId = if (isLoginMode) {
             repository.findUserByPhone(phone)?.id ?: return showError(getString(R.string.error_no_account))
