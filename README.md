@@ -4,6 +4,14 @@ EcoTrack is an Android app that encourages college students to build eco-friendl
 
 Mobile Application Development project, **Review 1** build.
 
+## Screenshots
+
+| Login | Home | Proof upload |
+| --- | --- | --- |
+| <img src="docs/screenshots/1_login.png" width="240"> | <img src="docs/screenshots/2_home.png" width="240"> | <img src="docs/screenshots/3_proof_upload.png" width="240"> |
+| **Leaderboard** | **Events** | **Profile** |
+| <img src="docs/screenshots/4_leaderboard.png" width="240"> | <img src="docs/screenshots/5_events.png" width="240"> | <img src="docs/screenshots/6_profile.png" width="240"> |
+
 ## Features in this build
 
 | Screen | What works |
@@ -16,7 +24,7 @@ Mobile Application Development project, **Review 1** build.
 | Events | Upcoming campus events with date, place and time; RSVP toggle updates the attendee count |
 | Profile | Points, challenges completed, day streak, history with proof thumbnails, log out |
 
-Challenges reset every day: a challenge completed today can be completed again tomorrow.
+Challenges reset every day: a challenge completed today can be completed again tomorrow. On tablets the content is centred in a readable column.
 
 ## Tech stack
 
