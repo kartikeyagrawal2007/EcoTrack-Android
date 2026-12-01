@@ -32,7 +32,8 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNav.setOnItemReselectedListener { /* already on this tab */ }
 
         if (savedInstanceState == null) {
-            binding.bottomNav.selectedItemId = R.id.nav_home
+            // Home is already the checked item, so selecting it again would only fire "reselected".
+            showTab(R.id.nav_home)
         }
     }
 
