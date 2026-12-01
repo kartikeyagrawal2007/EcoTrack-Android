@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.EcoTrack.Card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/space_12">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:padding="@dimen/space_16">
+
+        <LinearLayout
+            android:layout_width="60dp"
+            android:layout_height="68dp"
+            android:background="@drawable/bg_date_box"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/month"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/green_700"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                tools:text="Dec" />
+
+            <TextView
+                android:id="@+id/day"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/text_primary"
+                android:textSize="24sp"
+                android:textStyle="bold"
+                tools:text="05" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_16"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                tools:text="Campus clean-up drive" />
+
+            <TextView
+                android:id="@+id/description"
+                style="@style/Text.EcoTrack.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:ellipsize="end"
+                android:maxLines="2"
+                tools:text="Gloves and bags provided." />
+
+            <TextView
+                android:id="@+id/location"
+                style="@style/EventMeta"
+                android:layout_marginTop="@dimen/space_8"
+                app:drawableStartCompat="@drawable/ic_place"
+                tools:text="Main gate" />
+
+            <TextView
+                android:id="@+id/time"
+                style="@style/EventMeta"
+                app:drawableStartCompat="@drawable/ic_schedule"
+                tools:text="Fri, 10:00 AM" />
+
+            <TextView
+                android:id="@+id/attendees"
+                style="@style/EventMeta"
+                app:drawableStartCompat="@drawable/ic_group"
+                tools:text="45 going" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/rsvpButton"
+                style="@style/Widget.EcoTrack.Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:text="@string/count_me_in" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
