@@ -1,0 +1,113 @@
+<resources>
+    <string name="app_name">EcoTrack</string>
+
+    <!-- Auth -->
+    <string name="auth_subtitle_signup">Join your campus green community.</string>
+    <string name="auth_subtitle_login">Welcome back. Ready for today\'s challenge?</string>
+    <string name="tab_sign_up">Sign up</string>
+    <string name="tab_log_in">Log in</string>
+    <string name="label_full_name">Full name</string>
+    <string name="label_branch">Branch</string>
+    <string name="label_year">Year</string>
+    <string name="label_phone">Mobile number</string>
+    <string name="phone_prefix">+91</string>
+    <string name="send_otp">Send OTP</string>
+    <string name="verify_continue">Verify and continue</string>
+    <string name="otp_title">Enter the 4-digit code</string>
+    <string name="otp_sent_to">Sent to +91 %1$s</string>
+    <string name="resend_in">Resend code in %1$ds</string>
+    <string name="resend_code">Resend code</string>
+    <string name="change_number">Change number</string>
+    <string name="demo_otp_message">Your EcoTrack code is %1$s</string>
+    <string name="autofill">Fill in</string>
+    <string name="error_name">Enter your full name (letters only).</string>
+    <string name="error_phone">Enter a 10-digit mobile number starting with 6, 7, 8 or 9.</string>
+    <string name="error_branch">Choose your branch.</string>
+    <string name="error_year">Choose your year.</string>
+    <string name="error_account_exists">An account with this number already exists. Log in instead.</string>
+    <string name="error_no_account">No account uses this number. Sign up first.</string>
+    <string name="error_wrong_otp">That code doesn\'t match. Check the code and try again.</string>
+    <string name="otp_box_hint">–</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_rank">Rank</string>
+    <string name="nav_events">Events</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Home -->
+    <string name="welcome_back">Welcome back,</string>
+    <string name="points_value">%1$d pts</string>
+    <string name="points_plus">+%1$d pts</string>
+    <string name="todays_challenge">Today\'s challenge</string>
+    <string name="more_challenges">More challenges</string>
+    <string name="complete">Complete</string>
+    <string name="done">Done</string>
+    <string name="today_progress">%1$d of %2$d done today</string>
+    <string name="all_done_today">All challenges done for today. New ones unlock at midnight.</string>
+
+    <!-- Proof upload -->
+    <string name="complete_challenge">Complete challenge</string>
+    <string name="proof_instructions">Add a photo that shows you did it. You\'ll earn %1$d points.</string>
+    <string name="take_photo">Take photo</string>
+    <string name="choose_photo">Choose from gallery</string>
+    <string name="submit_proof">Submit proof</string>
+    <string name="proof_placeholder">No photo added yet</string>
+    <string name="proof_preview_desc">Proof photo preview</string>
+    <string name="replace_photo">Replace photo</string>
+    <string name="no_camera_app">No camera app found. Choose a photo from the gallery instead.</string>
+    <string name="photo_save_failed">Couldn\'t save that photo. Try another one.</string>
+    <string name="already_completed">You already completed this challenge today.</string>
+    <string name="close">Close</string>
+
+    <!-- Success -->
+    <string name="success_title">Challenge complete</string>
+    <string name="success_body">%1$d points added. Thanks for helping the planet.</string>
+
+    <!-- Leaderboard -->
+    <string name="leaderboard_title">Top eco-warriors</string>
+    <string name="leaderboard_subtitle">Points earned by students on campus</string>
+    <string name="you_suffix">%1$s (you)</string>
+    <string name="your_rank">Your rank: #%1$d of %2$d</string>
+
+    <!-- Events -->
+    <string name="events_title">Campus events</string>
+    <string name="events_subtitle">Join others to make a bigger impact</string>
+    <string name="count_me_in">Count me in</string>
+    <string name="going">Going</string>
+    <string name="attendees_count">%1$d going</string>
+    <string name="rsvp_added">You\'re going to %1$s</string>
+    <string name="rsvp_removed">RSVP cancelled for %1$s</string>
+    <string name="no_events">No upcoming events right now. Check back next week.</string>
+
+    <!-- Profile -->
+    <string name="stat_points">Points</string>
+    <string name="stat_done">Completed</string>
+    <string name="stat_streak">Day streak</string>
+    <string name="history_title">Your completed challenges</string>
+    <string name="history_empty">Challenges you complete will show up here with your proof photo.</string>
+    <string name="log_out">Log out</string>
+    <string name="log_out_confirm_title">Log out of EcoTrack?</string>
+    <string name="log_out_confirm_body">Your points and history stay saved on this phone.</string>
+    <string name="cancel">Cancel</string>
+    <string name="history_meta">%1$s, %2$s</string>
+    <string name="phone_display">+91 %1$s %2$s</string>
+    <string name="number">%1$d</string>
+    <string name="proof_thumb_desc">Proof photo for %1$s</string>
+
+    <string-array name="branches">
+        <item>CSE</item>
+        <item>IT</item>
+        <item>ECE</item>
+        <item>EEE</item>
+        <item>Mechanical</item>
+        <item>Civil</item>
+        <item>Biotech</item>
+    </string-array>
+    <string-array name="years">
+        <item>1st year</item>
+        <item>2nd year</item>
+        <item>3rd year</item>
+        <item>4th year</item>
+    </string-array>
+</resources>

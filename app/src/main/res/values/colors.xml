@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand: carried over from the EcoTrack web prototype -->
+    <color name="green_700">#2E7D32</color>
+    <color name="green_600">#388E3C</color>
+    <color name="green_500">#4CAF50</color>
+    <color name="green_50">#E8F5E9</color>
+    <color name="amber_500">#F59E0B</color>
+    <color name="amber_600">#D97706</color>
+    <color name="amber_50">#FEF3C7</color>
+
+    <!-- Neutrals (slate) -->
+    <color name="slate_50">#F8FAFC</color>
+    <color name="slate_100">#F1F5F9</color>
+    <color name="slate_200">#E2E8F0</color>
+    <color name="slate_300">#CBD5E1</color>
+    <color name="slate_500">#64748B</color>
+    <color name="slate_600">#475569</color>
+    <color name="slate_800">#1E293B</color>
+    <color name="white">#FFFFFF</color>
+
+    <!-- Challenge categories -->
+    <color name="cat_green_fg">#2E7D32</color>
+    <color name="cat_green_bg">#E8F5E9</color>
+    <color name="cat_health_fg">#1565C0</color>
+    <color name="cat_health_bg">#E3F2FD</color>
+    <color name="cat_community_fg">#C2410C</color>
+    <color name="cat_community_bg">#FFF3E0</color>
+
+    <!-- Leaderboard medals -->
+    <color name="medal_gold">#F2B705</color>
+    <color name="medal_silver">#A8B2BD</color>
+    <color name="medal_bronze">#C77B3F</color>
+
+    <color name="error">#B91C1C</color>
+    <color name="error_bg">#FEE2E2</color>
+
+    <!-- Semantic -->
+    <color name="bg">@color/slate_100</color>
+    <color name="surface">@color/white</color>
+    <color name="text_primary">@color/slate_800</color>
+    <color name="text_secondary">@color/slate_500</color>
+    <color name="outline">@color/slate_200</color>
+</resources>
