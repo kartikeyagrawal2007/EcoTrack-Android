@@ -1,51 +1,106 @@
 package com.ecotrack.campus.ui.auth
 
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.CountDownTimer
-import android.os.Handler
-import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.os.BundleCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.ecotrack.campus.R
 import com.ecotrack.campus.data.EcoRepository
 import com.ecotrack.campus.databinding.ActivityAuthBinding
+import com.ecotrack.campus.model.User
 import com.ecotrack.campus.ui.MainActivity
 import com.ecotrack.campus.ui.common.applySystemBarInsets
 import com.ecotrack.campus.util.SessionManager
 import com.ecotrack.campus.util.Validators
-import com.google.android.material.snackbar.Snackbar
-import kotlin.random.Random
+import com.google.firebase.FirebaseException
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.PhoneAuthCredential
+import com.google.firebase.auth.PhoneAuthOptions
+import com.google.firebase.auth.PhoneAuthProvider
+import java.util.concurrent.TimeUnit
 
 /**
- * Sign up / log in with a mobile number and a 4-digit OTP.
- *
- * Review 1: the OTP is generated on the device and shown in a Snackbar, because the SMS
- * gateway (Firebase Phone Auth) is planned for Review 2. Everything else (validation,
- * duplicate account checks, session handling) works as it will in the final app.
+ * Sign up / log in with a mobile number and a 6-digit OTP via Firebase Phone Authentication.
  */
 class AuthActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityAuthBinding
     private lateinit var repository: EcoRepository
     private lateinit var session: SessionManager
+    private lateinit var auth: FirebaseAuth
 
-    private val handler = Handler(Looper.getMainLooper())
     private var resendTimer: CountDownTimer? = null
-    private var otpSnackbar: Snackbar? = null
-
     private var isLoginMode = false
-    private var expectedOtp: String? = null
+    private var verificationId: String? = null
+    private var resendToken: PhoneAuthProvider.ForceResendingToken? = null
+    private var pendingPhone: String = ""
+    private var isResendRequest = false
+
     private val otpBoxes: List<EditText> by lazy {
-        listOf(binding.otp1, binding.otp2, binding.otp3, binding.otp4)
+        listOf(binding.otp1, binding.otp2, binding.otp3, binding.otp4, binding.otp5, binding.otp6)
+    }
+
+    private val phoneCallbacks = object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+        override fun onVerificationCompleted(credential: PhoneAuthCredential) {
+            if (isFinishing || isDestroyed) return
+            setSending(false)
+            credential.smsCode?.takeIf { it.length == OTP_LENGTH }?.let { code ->
+                code.forEachIndexed { index, ch -> otpBoxes[index].setText(ch.toString()) }
+            }
+            if (binding.otpStep.isVisible) {
+                setVerifying(true)
+            } else {
+                setSending(true)
+            }
+            signInWithPhoneCredential(credential)
+        }
+
+        override fun onVerificationFailed(e: FirebaseException) {
+            if (isFinishing || isDestroyed) return
+            setSending(false)
+            setVerifying(false)
+            if (isResendRequest) {
+                binding.resendButton.isEnabled = true
+            }
+            when (e) {
+                is FirebaseNetworkException -> showError(getString(R.string.error_no_network))
+                is FirebaseAuthInvalidCredentialsException -> {
+                    val msg = getString(R.string.error_invalid_phone_firebase)
+                    if (binding.phoneStep.isVisible) binding.phoneLayout.error = msg
+                    showError(msg)
+                }
+                is FirebaseTooManyRequestsException -> showError(getString(R.string.error_too_many_requests))
+                else -> showError(e.localizedMessage ?: getString(R.string.error_auth_generic))
+            }
+        }
+
+        override fun onCodeSent(
+            verificationId: String,
+            token: PhoneAuthProvider.ForceResendingToken,
+        ) {
+            if (isFinishing || isDestroyed) return
+            this@AuthActivity.verificationId = verificationId
+            this@AuthActivity.resendToken = token
+            setSending(false)
+            hideError()
+            showOtpStep(pendingPhone)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,11 +112,28 @@ class AuthActivity : AppCompatActivity() {
 
         repository = EcoRepository(this)
         session = SessionManager(this)
+        auth = FirebaseAuth.getInstance()
 
         setUpDropdowns()
         setUpModeToggle()
         setUpPhoneStep()
         setUpOtpStep()
+
+        if (savedInstanceState != null) {
+            isLoginMode = savedInstanceState.getBoolean(STATE_LOGIN_MODE, false)
+            verificationId = savedInstanceState.getString(STATE_VERIFICATION_ID)
+            resendToken = BundleCompat.getParcelable(
+                savedInstanceState,
+                STATE_RESEND_TOKEN,
+                PhoneAuthProvider.ForceResendingToken::class.java,
+            )
+            pendingPhone = savedInstanceState.getString(STATE_PENDING_PHONE, "")
+            val onOtpStep = savedInstanceState.getBoolean(STATE_OTP_STEP, false)
+            setLoginMode(isLoginMode, clearError = false)
+            if (onOtpStep && pendingPhone.isNotEmpty()) {
+                showOtpStepUi(pendingPhone, clearBoxes = false)
+            }
+        }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -74,8 +146,16 @@ class AuthActivity : AppCompatActivity() {
         })
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_LOGIN_MODE, isLoginMode)
+        outState.putBoolean(STATE_OTP_STEP, binding.otpStep.isVisible)
+        outState.putString(STATE_VERIFICATION_ID, verificationId)
+        outState.putParcelable(STATE_RESEND_TOKEN, resendToken)
+        outState.putString(STATE_PENDING_PHONE, pendingPhone)
+    }
+
     override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
         resendTimer?.cancel()
         super.onDestroy()
     }
@@ -148,7 +228,7 @@ class AuthActivity : AppCompatActivity() {
         }
         binding.verifyButton.setOnClickListener { onVerifyOtp() }
         binding.changeNumberButton.setOnClickListener { showPhoneStep() }
-        binding.resendButton.setOnClickListener { sendOtp() }
+        binding.resendButton.setOnClickListener { onResendOtp() }
     }
 
     // ---------------- Step 1: details ----------------
@@ -179,20 +259,34 @@ class AuthActivity : AppCompatActivity() {
         }
         if (!valid) return
 
-        setSending(true)
-        // Simulates the round trip to the auth server.
-        handler.postDelayed({
-            setSending(false)
-            val existing = repository.findUserByPhone(phone)
-            when {
-                !isLoginMode && existing != null -> {
-                    setLoginMode(login = true, clearError = false)
-                    showError(getString(R.string.error_account_exists))
-                }
-                isLoginMode && existing == null -> showError(getString(R.string.error_no_account))
-                else -> showOtpStep(phone)
-            }
-        }, 800)
+        if (!isNetworkAvailable()) {
+            showError(getString(R.string.error_no_network))
+            return
+        }
+
+        requestVerificationCode(phone, isResend = false)
+    }
+
+    private fun requestVerificationCode(phone: String, isResend: Boolean) {
+        pendingPhone = phone
+        isResendRequest = isResend
+        if (isResend) {
+            binding.resendButton.isEnabled = false
+        } else {
+            setSending(true)
+        }
+
+        val optionsBuilder = PhoneAuthOptions.newBuilder(auth)
+            .setPhoneNumber("$COUNTRY_CODE$phone")
+            .setTimeout(60L, TimeUnit.SECONDS)
+            .setActivity(this)
+            .setCallbacks(phoneCallbacks)
+
+        if (isResend) {
+            resendToken?.let { optionsBuilder.setForceResendingToken(it) }
+        }
+
+        PhoneAuthProvider.verifyPhoneNumber(optionsBuilder.build())
     }
 
     private fun setSending(sending: Boolean) {
@@ -204,39 +298,44 @@ class AuthActivity : AppCompatActivity() {
     // ---------------- Step 2: OTP ----------------
 
     private fun showOtpStep(phone: String) {
+        showOtpStepUi(phone, clearBoxes = true)
+        startResendTimer()
+    }
+
+    private fun showOtpStepUi(phone: String, clearBoxes: Boolean) {
         binding.phoneStep.isVisible = false
         binding.otpStep.isVisible = true
         binding.modeToggle.isEnabled = false
         binding.otpSentTo.text = getString(R.string.otp_sent_to, phone)
-        otpBoxes.forEach { it.text.clear() }
-        otpBoxes.first().requestFocus()
-        sendOtp()
+        if (clearBoxes) {
+            otpBoxes.forEach { it.text.clear() }
+            otpBoxes.first().requestFocus()
+        }
+        binding.verifyButton.isEnabled = Validators.isValidOtp(enteredOtp())
     }
 
     private fun showPhoneStep() {
         resendTimer?.cancel()
-        otpSnackbar?.dismiss()
-        expectedOtp = null
+        verificationId = null
+        resendToken = null
+        isResendRequest = false
+        setSending(false)
+        setVerifying(false)
         binding.otpStep.isVisible = false
         binding.otpError.isVisible = false
         binding.phoneStep.isVisible = true
         binding.modeToggle.isEnabled = true
     }
 
-    private fun sendOtp() {
-        val otp = Random.nextInt(1000, 10000).toString()
-        expectedOtp = otp
-        // Stays on screen until the code is filled in or the user leaves this step.
-        otpSnackbar?.dismiss()
-        otpSnackbar = Snackbar.make(binding.root, getString(R.string.demo_otp_message, otp), Snackbar.LENGTH_INDEFINITE)
-            .setAction(R.string.autofill) { fillOtp(otp) }
-            .also { it.show() }
-        startResendTimer()
-    }
-
-    private fun fillOtp(otp: String) {
-        otp.forEachIndexed { i, c -> otpBoxes[i].setText(c.toString()) }
-        otpBoxes.last().setSelection(1)
+    private fun onResendOtp() {
+        hideError()
+        binding.otpError.isVisible = false
+        if (pendingPhone.isEmpty()) return
+        if (!isNetworkAvailable()) {
+            showError(getString(R.string.error_no_network))
+            return
+        }
+        requestVerificationCode(pendingPhone, isResend = true)
     }
 
     private fun startResendTimer() {
@@ -261,39 +360,134 @@ class AuthActivity : AppCompatActivity() {
         val entered = enteredOtp()
         if (!Validators.isValidOtp(entered)) return
 
-        binding.verifyButton.isEnabled = false
-        binding.verifyButton.text = ""
-        binding.verifyProgress.isVisible = true
-
-        handler.postDelayed({
-            binding.verifyProgress.isVisible = false
-            binding.verifyButton.setText(R.string.verify_continue)
-            if (entered != expectedOtp) {
-                binding.verifyButton.isEnabled = true
-                binding.otpError.isVisible = true
-                otpBoxes.forEach { it.text.clear() }
-                otpBoxes.first().requestFocus()
-                return@postDelayed
-            }
-            completeAuth()
-        }, 700)
-    }
-
-    private fun completeAuth() {
-        otpSnackbar?.dismiss()
-        val phone = binding.phoneInput.text.toString().trim()
-        val userId = if (isLoginMode) {
-            repository.findUserByPhone(phone)?.id ?: return showError(getString(R.string.error_no_account))
-        } else {
-            val department = "${binding.branchInput.text}, ${binding.yearInput.text}"
-            repository.createUser(binding.nameInput.text.toString(), phone, department)
+        val vid = verificationId
+        if (vid.isNullOrEmpty()) {
+            showError(getString(R.string.error_auth_generic))
+            return
         }
-        session.login(userId)
-        startActivity(Intent(this, MainActivity::class.java))
-        finish()
+
+        if (!isNetworkAvailable()) {
+            showError(getString(R.string.error_no_network))
+            return
+        }
+
+        hideError()
+        binding.otpError.isVisible = false
+        setVerifying(true)
+
+        val credential = PhoneAuthProvider.getCredential(vid, entered)
+        signInWithPhoneCredential(credential)
     }
 
-    // ---------------- Errors ----------------
+    private fun signInWithPhoneCredential(credential: PhoneAuthCredential) {
+        auth.signInWithCredential(credential)
+            .addOnSuccessListener { result ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                val uid = result.user?.uid
+                if (uid.isNullOrEmpty()) {
+                    setSending(false)
+                    setVerifying(false)
+                    showError(getString(R.string.error_auth_generic))
+                    return@addOnSuccessListener
+                }
+                completeAuth(uid)
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                setSending(false)
+                setVerifying(false)
+                when (e) {
+                    is FirebaseAuthInvalidCredentialsException -> {
+                        binding.otpError.setText(R.string.error_wrong_otp)
+                        binding.otpError.isVisible = true
+                        otpBoxes.forEach { it.text.clear() }
+                        otpBoxes.first().requestFocus()
+                    }
+                    is FirebaseNetworkException -> showError(getString(R.string.error_no_network))
+                    is FirebaseTooManyRequestsException -> showError(getString(R.string.error_too_many_requests))
+                    else -> showError(e.localizedMessage ?: getString(R.string.error_auth_generic))
+                }
+            }
+    }
+
+    private fun setVerifying(verifying: Boolean) {
+        binding.verifyProgress.isVisible = verifying
+        binding.verifyButton.text = if (verifying) "" else getString(R.string.verify_continue)
+        binding.verifyButton.isEnabled = !verifying && Validators.isValidOtp(enteredOtp())
+    }
+
+    private fun completeAuth(firebaseUid: String) {
+        val phone = pendingPhone.ifEmpty { binding.phoneInput.text?.toString().orEmpty().trim() }
+
+        fun finishLogin(user: User, alreadyExisted: Boolean) {
+            if (alreadyExisted) {
+                Toast.makeText(this, R.string.existing_account_logged_in, Toast.LENGTH_LONG).show()
+            }
+            session.login(firebaseUid, user.id)
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+        }
+
+        fun onFirestoreError(e: Exception) {
+            if (isFinishing || isDestroyed) return
+            setSending(false)
+            setVerifying(false)
+            val msg = if (e is FirebaseNetworkException) {
+                getString(R.string.error_no_network)
+            } else {
+                e.localizedMessage ?: getString(R.string.error_auth_generic)
+            }
+            showError(msg)
+        }
+
+        if (isLoginMode) {
+            repository.syncSignedInUser(firebaseUid, phone, object : EcoRepository.Callback<User?> {
+                override fun onSuccess(user: User?) {
+                    if (isFinishing || isDestroyed) return
+                    if (user == null) {
+                        auth.signOut()
+                        session.logout()
+                        showPhoneStep()
+                        showError(getString(R.string.error_no_account))
+                        return
+                    }
+                    finishLogin(user, alreadyExisted = false)
+                }
+
+                override fun onError(e: Exception) = onFirestoreError(e)
+            })
+        } else {
+            val branch = binding.branchInput.text.toString().trim()
+            val year = binding.yearInput.text.toString().trim()
+            repository.signUpOrLoadExisting(
+                firebaseUid,
+                binding.nameInput.text.toString(),
+                phone,
+                branch,
+                year,
+                object : EcoRepository.Callback<EcoRepository.SignInOutcome> {
+                    override fun onSuccess(outcome: EcoRepository.SignInOutcome) {
+                        if (isFinishing || isDestroyed) return
+                        val user = outcome.user ?: return onFirestoreError(
+                            IllegalStateException(getString(R.string.error_auth_generic))
+                        )
+                        finishLogin(user, outcome.isAlreadyExisted)
+                    }
+
+                    override fun onError(e: Exception) = onFirestoreError(e)
+                },
+            )
+        }
+    }
+
+    // ---------------- Helpers & Errors ----------------
+
+    private fun isNetworkAvailable(): Boolean {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
 
     private fun showError(message: String) {
         binding.errorBanner.text = message
@@ -303,5 +497,15 @@ class AuthActivity : AppCompatActivity() {
 
     private fun hideError() {
         binding.errorBanner.visibility = View.GONE
+    }
+
+    companion object {
+        private const val COUNTRY_CODE = "+91"
+        private const val OTP_LENGTH = 6
+        private const val STATE_LOGIN_MODE = "state_login_mode"
+        private const val STATE_OTP_STEP = "state_otp_step"
+        private const val STATE_VERIFICATION_ID = "state_verification_id"
+        private const val STATE_RESEND_TOKEN = "state_resend_token"
+        private const val STATE_PENDING_PHONE = "state_pending_phone"
     }
 }

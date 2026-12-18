@@ -152,15 +152,16 @@
     </style>
 
     <style name="OtpBox">
-        <item name="android:layout_width">56dp</item>
-        <item name="android:layout_height">60dp</item>
-        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">54dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">6dp</item>
         <item name="android:background">@drawable/bg_otp_box</item>
         <item name="android:gravity">center</item>
         <item name="android:inputType">number</item>
         <item name="android:maxLength">1</item>
         <item name="android:cursorVisible">false</item>
-        <item name="android:textSize">24sp</item>
+        <item name="android:textSize">20sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:textColorHint">@color/slate_300</item>

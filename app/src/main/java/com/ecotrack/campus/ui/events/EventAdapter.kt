@@ -20,6 +20,14 @@ class EventAdapter(
     private val monthFormat = SimpleDateFormat("MMM", Locale.getDefault())
     private val dayFormat = SimpleDateFormat("dd", Locale.getDefault())
     private val timeFormat = SimpleDateFormat("EEE, h:mm a", Locale.getDefault())
+    private val pendingIds = HashSet<String>()
+
+    fun setPending(eventId: String, pending: Boolean) {
+        val changed = if (pending) pendingIds.add(eventId) else pendingIds.remove(eventId)
+        if (!changed) return
+        val index = currentList.indexOfFirst { it.id == eventId }
+        if (index >= 0) notifyItemChanged(index)
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
         ViewHolder(ItemEventBinding.inflate(LayoutInflater.from(parent.context), parent, false))
@@ -38,6 +46,7 @@ class EventAdapter(
             b.time.text = timeFormat.format(date)
             b.attendees.text = ctx.getString(R.string.attendees_count, event.attendees)
 
+            b.rsvpButton.isEnabled = !pendingIds.contains(event.id)
             if (event.isGoing) {
                 b.rsvpButton.setText(R.string.going)
                 b.rsvpButton.setIconResource(R.drawable.ic_check)
@@ -57,6 +66,11 @@ class EventAdapter(
     private object Diff : DiffUtil.ItemCallback<CampusEvent>() {
         override fun areItemsTheSame(old: CampusEvent, new: CampusEvent) = old.id == new.id
         override fun areContentsTheSame(old: CampusEvent, new: CampusEvent) =
-            old.isGoing == new.isGoing && old.attendees == new.attendees
+            old.isGoing == new.isGoing &&
+                old.attendees == new.attendees &&
+                old.title == new.title &&
+                old.description == new.description &&
+                old.location == new.location &&
+                old.startsAtMillis == new.startsAtMillis
     }
 }

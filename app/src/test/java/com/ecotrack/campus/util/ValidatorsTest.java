@@ -35,9 +35,11 @@ public class ValidatorsTest {
 
     @Test
     public void validatesOtp() {
-        assertTrue(Validators.isValidOtp("4821"));
-        assertFalse(Validators.isValidOtp("482"));
-        assertFalse(Validators.isValidOtp("48a1"));
+        assertTrue(Validators.isValidOtp("123456"));
+        assertFalse(Validators.isValidOtp("1234"));
+        assertFalse(Validators.isValidOtp("12345"));
+        assertFalse(Validators.isValidOtp("1234567"));
+        assertFalse(Validators.isValidOtp("1234a6"));
         assertFalse(Validators.isValidOtp(null));
     }
 }

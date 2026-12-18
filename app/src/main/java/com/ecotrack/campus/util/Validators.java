@@ -18,6 +18,6 @@ public final class Validators {
     }
 
     public static boolean isValidOtp(String otp) {
-        return otp != null && otp.matches("\\d{4}");
+        return otp != null && otp.matches("\\d{6}");
     }
 }

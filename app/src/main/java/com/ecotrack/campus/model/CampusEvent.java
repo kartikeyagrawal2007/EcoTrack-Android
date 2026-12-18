@@ -2,7 +2,7 @@ package com.ecotrack.campus.model;
 
 public class CampusEvent {
 
-    private final long id;
+    private final String id;
     private final String title;
     private final String description;
     private final long startsAtMillis;
@@ -10,7 +10,7 @@ public class CampusEvent {
     private final int attendees;
     private final boolean going;
 
-    public CampusEvent(long id, String title, String description, long startsAtMillis,
+    public CampusEvent(String id, String title, String description, long startsAtMillis,
                        String location, int attendees, boolean going) {
         this.id = id;
         this.title = title;
@@ -21,7 +21,7 @@ public class CampusEvent {
         this.going = going;
     }
 
-    public long getId() { return id; }
+    public String getId() { return id; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public long getStartsAtMillis() { return startsAtMillis; }

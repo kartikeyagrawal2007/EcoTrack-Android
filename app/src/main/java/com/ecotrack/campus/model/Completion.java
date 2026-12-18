@@ -4,6 +4,7 @@ package com.ecotrack.campus.model;
 public class Completion {
 
     private final long id;
+    private final String challengeId;
     private final String challengeTitle;
     private final String category;
     private final String completedOn; // yyyy-MM-dd
@@ -12,7 +13,13 @@ public class Completion {
 
     public Completion(long id, String challengeTitle, String category, String completedOn,
                       String proofPath, int points) {
+        this(id, "", challengeTitle, category, completedOn, proofPath, points);
+    }
+
+    public Completion(long id, String challengeId, String challengeTitle, String category,
+                      String completedOn, String proofPath, int points) {
         this.id = id;
+        this.challengeId = challengeId;
         this.challengeTitle = challengeTitle;
         this.category = category;
         this.completedOn = completedOn;
@@ -21,6 +28,7 @@ public class Completion {
     }
 
     public long getId() { return id; }
+    public String getChallengeId() { return challengeId; }
     public String getChallengeTitle() { return challengeTitle; }
     public String getCategory() { return category; }
     public String getCompletedOn() { return completedOn; }
