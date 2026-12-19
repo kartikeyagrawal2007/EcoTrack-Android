@@ -26,7 +26,6 @@
     <string name="error_auth_generic">Verification failed. Please try again.</string>
     <string name="error_branch">Choose your branch.</string>
     <string name="error_year">Choose your year.</string>
-    <string name="error_account_exists">An account with this number already exists. Log in instead.</string>
     <string name="existing_account_logged_in">This number already had an account. Logged you in.</string>
     <string name="error_no_account">No account uses this number. Sign up first.</string>
     <string name="error_wrong_otp">That code doesn\'t match. Check the code and try again.</string>

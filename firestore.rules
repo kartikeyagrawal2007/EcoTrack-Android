@@ -85,7 +85,7 @@ service cloud.firestore {
     }
 
     function isValidUser(data) {
-      return hasOnlyAllowedFields(['name', 'phone', 'department', 'year', 'points'])
+      return hasOnlyAllowedFields(['name', 'phone', 'department', 'year', 'points', 'lastCompletionId'])
         && hasRequiredFields(['name', 'phone', 'department', 'year', 'points'])
         && validStringLength('name', 2, 60)
         && data.phone is string
@@ -113,7 +113,33 @@ service cloud.firestore {
         && validStringLength('proofPath', 1, 500)
         && data.points is int
         && data.points > 0
-        && data.points <= 1000;
+        && data.points <= 1000
+        && exists(/databases/$(database)/documents/challenges/$(data.challengeId))
+        && data.points == get(/databases/$(database)/documents/challenges/$(data.challengeId)).data.points
+        && isAroundToday(data.date);
+    }
+
+    // The completion date must be "today" on the device. The window allows for time zones
+    // (UTC-14 to UTC+14) but stops back-dated or future-dated completions.
+    function isAroundToday(dateStr) {
+      let p = dateStr.split('-');
+      let day = timestamp.date(int(p[0]), int(p[1]), int(p[2]));
+      return request.time > day - duration.value(14, 'h')
+        && request.time < day + duration.value(38, 'h');
+    }
+
+    // Points may only go up by exactly the points of a completion created in the same write.
+    function isValidPointsChange(uid) {
+      let before = resource.data.points;
+      let after = request.resource.data.points;
+      let cid = request.resource.data.get('lastCompletionId', '');
+      let path = /databases/$(database)/documents/completions/$(cid);
+      return after == before
+        || (cid is string
+          && isValidCompletionId(cid, uid)
+          && !exists(path)
+          && existsAfter(path)
+          && after == before + getAfter(path).data.points);
     }
 
     function isValidProof(data, proofId) {
@@ -170,7 +196,8 @@ service cloud.firestore {
         && isValidUser(request.resource.data)
         && request.resource.data.points == 0;
       allow update: if isOwner(uid)
-        && isValidUser(request.resource.data);
+        && isValidUser(request.resource.data)
+        && isValidPointsChange(uid);
       allow delete: if false;
     }
 

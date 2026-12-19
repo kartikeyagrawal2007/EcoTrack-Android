@@ -51,7 +51,7 @@ Proof photos are stored as compressed JPEG `Blob`s inside Cloud Firestore (`proo
 
 ### Security rules summary (`firestore.rules`)
 - **Default deny**: all unspecified paths are blocked (`allow read, write: if false`).
-- **`users/{uid}`**: readable by any signed-in student (for the leaderboard); only the owner (`request.auth.uid == uid`) can create (with `points == 0`) or update their own document; no deletes.
+- **`users/{uid}`**: readable by any signed-in student (for the leaderboard); only the owner (`request.auth.uid == uid`) can create (with `points == 0`) or update their own document; `points` can only rise by exactly the points of a completion created in the same write (named by `lastCompletionId`); no deletes.
 - **`challenges/{id}`**: readable by signed-in students; all client writes blocked (managed from the Firebase Console).
 - **`completions/{id}`**: students can list/read only their own completions (`uid == request.auth.uid`, plus existence checks for their own `{uid}_..._{date}` key); can create once per day with matching ID and valid fields; no updates or deletes.
 - **`proofs/{id}`**: students can read only their own proof documents and create them only with valid `uid_challengeId_yyyy-MM-dd` IDs, exact allowed fields, and `image` bytes `<= 200 KB`; no updates or deletes.

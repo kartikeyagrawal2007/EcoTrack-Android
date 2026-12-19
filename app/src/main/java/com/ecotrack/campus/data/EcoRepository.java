@@ -32,7 +32,6 @@ import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.QuerySnapshot;
-import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.WriteBatch;
 
 import java.time.LocalDate;
@@ -404,7 +403,9 @@ public class EcoRepository {
             if (existing.exists()) {
                 return false;
             }
-            DocumentSnapshot userSnap = transaction.get(userDoc);
+            if (!transaction.get(userDoc).exists()) {
+                throw new IllegalStateException("Profile not found. Please log in again.");
+            }
 
             Map<String, Object> completionData = new HashMap<>();
             completionData.put("uid", firebaseUid);
@@ -421,13 +422,11 @@ public class EcoRepository {
             proofData.put("createdAt", FieldValue.serverTimestamp());
             transaction.set(proofDoc, proofData);
 
-            if (userSnap.exists()) {
-                transaction.update(userDoc, "points", FieldValue.increment(challenge.getPoints()));
-            } else {
-                Map<String, Object> pointsMap = new HashMap<>();
-                pointsMap.put("points", challenge.getPoints());
-                transaction.set(userDoc, pointsMap, SetOptions.merge());
-            }
+            // Security rules only accept a points change that matches the completion
+            // created in this same write, named by lastCompletionId.
+            transaction.update(userDoc,
+                    "points", FieldValue.increment(challenge.getPoints()),
+                    "lastCompletionId", docId);
             return true;
         }).addOnSuccessListener(callback::onSuccess).addOnFailureListener(callback::onError);
     }

@@ -63,7 +63,7 @@ This document summarizes factual technical details extracted from the EcoTrack A
 | Firebase BoM | `com.google.firebase:firebase-bom` | `34.12.0` |
 | Firebase Authentication | `com.google.firebase:firebase-auth` | Managed by BoM `34.12.0` |
 | Cloud Firestore | `com.google.firebase:firebase-firestore` | Managed by BoM `34.12.0` |
-| Firebase Storage *(unused in code)* | `com.google.firebase:firebase-storage` | Managed by BoM `34.12.0` |
+| ExifInterface | `androidx.exifinterface:exifinterface` | `1.3.7` |
 | JUnit 4 *(unit test)* | `junit:junit` | `4.13.2` |
 | AndroidX JUnit *(instrumented test)* | `androidx.test.ext:junit` | `1.2.1` |
 | Espresso Core *(instrumented test)* | `androidx.test.espresso:espresso-core` | `3.6.1` |
@@ -129,7 +129,7 @@ EcoRepository (Java)
 
 | Collection | Document ID Format | Fields & Types | Read Access (`firestore.rules`) | Write Access (`firestore.rules`) |
 | --- | --- | --- | --- | --- |
-| `users` | `{uid}` (Firebase Auth UID) | `name` (`string`, 2–60)<br>`phone` (`string`, `^[6-9]\d{9}$`)<br>`department` (`string`, 1–40)<br>`year` (`string`, 0–30)<br>`points` (`int`, `0..1000000`) | Any signed-in user (`request.auth != null`). | **Create:** owner only (`request.auth.uid == uid`), `points == 0`.<br>**Update:** owner only, valid schema.<br>**Delete:** denied. |
+| `users` | `{uid}` (Firebase Auth UID) | `name` (`string`, 2–60)<br>`phone` (`string`, `^[6-9]\d{9}$`)<br>`department` (`string`, 1–40)<br>`year` (`string`, 0–30)<br>`points` (`int`, `0..1000000`)<br>`lastCompletionId` (`string`, optional) | Any signed-in user (`request.auth != null`). | **Create:** owner only (`request.auth.uid == uid`), `points == 0`.<br>**Update:** owner only, valid schema; `points` unchanged or increased by exactly `getAfter(completions/{lastCompletionId}).points` for a completion created in the same write.<br>**Delete:** denied. |
 | `challenges` | `{challengeId}` (`c1`..`c8`) | `title` (`string`)<br>`description` (`string`)<br>`category` (`string`: `Green`, `Health`, `Community`)<br>`points` (`number`) | Any signed-in user. | All client writes denied (seeded/managed in Firebase Console). |
 | `completions` | `{uid}_{challengeId}_{yyyy-MM-dd}` | `uid` (`string`, `== request.auth.uid`)<br>`challengeId` (`string`, 1–40)<br>`date` (`string`, `yyyy-MM-dd`)<br>`proofPath` (`string`, `"proofs/{id}"`, 1–500)<br>`points` (`int`, `1..1000`) | **List:** own docs only (`resource.data.uid == request.auth.uid`).<br>**Get:** own docs, or non-existent doc whose ID matches `^{uid}_.+_\d{4}-\d{2}-\d{2}$`. | **Create:** signed-in owner only, exact 5 fields, ID must equal `{uid}_{challengeId}_{date}`.<br>**Update / Delete:** denied. |
 | `proofs` | `{completionId}` (`{uid}_{challengeId}_{yyyy-MM-dd}`) | `uid` (`string`, `== request.auth.uid`)<br>`completionId` (`string`, `== proofId`)<br>`image` (`bytes`, `1..204800` bytes)<br>`createdAt` (`timestamp`, `== request.time`) | Owner only (`resource.data.uid == request.auth.uid`). | **Create:** owner only, exact 4 fields, valid completion ID, `image` `<= 200 KB`, server timestamp.<br>**Update / Delete:** denied. |
@@ -184,7 +184,7 @@ EcoRepository (Java)
 ## 9. Security Rules (`firestore.rules`) Explained in Plain Words
 
 - **Default rule:** Everything is denied (`allow read, write: if false`) unless matched below.
-- **`users/{uid}`:** Any signed-in student can read user profiles (so the leaderboard works). A student can create only their own profile (and must start at `0` points) and update only their own profile (valid name, 10-digit Indian mobile, department, year, integer points `0..1,000,000`). Nobody can delete user documents.
+- **`users/{uid}`:** Any signed-in student can read user profiles (so the leaderboard works). A student can create only their own profile (and must start at `0` points) and update only their own profile (valid name, 10-digit Indian mobile, department, year). Points can only go up by the exact points of a new completion written in the same transaction. A completion's points must equal its challenge's points, and its date must be today (with time-zone slack), so back-dated completions are rejected. Nobody can delete user documents.
 - **`challenges/{challengeId}`:** Any signed-in student can read challenges; nobody can create, edit, or delete challenges from the app.
 - **`completions/{completionId}`:** A student can query only their own completion records (`uid == request.auth.uid`) and check before creating whether `{uid}_..._{date}` already exists. They can create a completion only for themselves, with valid fields and matching ID `uid_challengeId_date`. Updates and deletes are blocked.
 - **`proofs/{proofId}`:** A student can read only their own proof documents and create one only for themselves under a valid `uid_challengeId_yyyy-MM-dd` ID, with exact fields (`uid`, `completionId`, `image`, `createdAt`), `image` as `bytes` up to `200 KB`, and server timestamp. Updates and deletes are blocked.
@@ -244,12 +244,11 @@ Total observed unit tests: **29 passed, 0 failed, 0 errors, 0 skipped** (`./grad
 ## 12. Known Limitations & Future Work
 
 - **Known limitations:**
-  - **Client-side points updates:** `users/{uid}.points` is incremented by the client inside the completion transaction; a modified client could write arbitrary valid integer points (`0..1,000,000`) to its own document unless moved to Cloud Functions or enforced with stricter rule checks.
+  - **Client-side points updates:** `users/{uid}.points` is incremented by the client, but rules tie every increase to a new same-day completion whose points match the challenge, so arbitrary point writes are rejected.
   - **Phone numbers readable by signed-in users:** `users/{uid}` stores `phone` alongside `name`, `department`, `year`, and `points`, and is readable by any signed-in user for leaderboard display. Splitting private PII into a separate owner-only collection is needed before broad release.
   - **Prototype photo storage in Firestore:** Storing compressed `Blob`s in `proofs/{id}` is a prototype workaround to avoid Blaze-plan Storage and is not intended for large-scale media hosting.
   - **No faculty/admin approval view:** Proof photos are displayed in the student's own history without moderation or approval workflows.
   - **Emulator-only verification so far:** Real multi-device testing and Review 2 screenshot capture remain pending.
-  - **Unused dependency:** `com.google.firebase:firebase-storage` remains declared in `app/build.gradle.kts` / `libs.versions.toml` though unused in code.
 - **Planned / Future Work:**
   - Admin/faculty review screen to approve/reject proof photos before awarding points and create campus events.
   - Split public leaderboard fields from private PII (`phone`) and move point increments server-side (Cloud Functions).
