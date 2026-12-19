@@ -43,7 +43,12 @@ class HistoryAdapter(
         fun bind(item: Completion) {
             val ctx = b.root.context
             b.title.text = item.challengeTitle
-            val date = LocalDate.parse(item.completedOn).format(dateFormat)
+            val statusText = when (item.status) {
+                "pending" -> " · Pending review"
+                "rejected" -> " · Rejected"
+                else -> ""
+            }
+            val date = LocalDate.parse(item.completedOn).format(dateFormat) + statusText
             b.date.text = ctx.getString(R.string.history_meta, item.category, date)
             b.points.text = ctx.getString(R.string.points_plus, item.points)
             b.proofThumb.contentDescription = ctx.getString(R.string.proof_thumb_desc, item.challengeTitle)
@@ -128,7 +133,7 @@ class HistoryAdapter(
             old.challengeId == new.challengeId && old.completedOn == new.completedOn
 
         override fun areContentsTheSame(old: Completion, new: Completion) =
-            old.proofPath == new.proofPath && old.points == new.points &&
+            old.proofPath == new.proofPath && old.points == new.points && old.status == new.status &&
                 old.challengeTitle == new.challengeTitle
     }
 

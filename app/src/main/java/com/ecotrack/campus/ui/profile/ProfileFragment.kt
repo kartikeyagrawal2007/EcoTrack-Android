@@ -1,5 +1,6 @@
 package com.ecotrack.campus.ui.profile
 
+import com.ecotrack.campus.ui.admin.ReviewActivity
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -49,7 +50,14 @@ class ProfileFragment : Fragment() {
 
         headerAdapter = ProfileHeaderAdapter(onRetry = ::loadProfileData)
         historyAdapter = HistoryAdapter(repository)
-        footerAdapter = ProfileFooterAdapter(onLogout = ::confirmLogout)
+        footerAdapter = ProfileFooterAdapter(
+            onLogout = ::confirmLogout,
+            onReview = { startActivity(Intent(requireContext(), ReviewActivity::class.java)) },
+        )
+        // Faculty accounts carry an "admin" claim and get the proof review screen.
+        FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.addOnSuccessListener { token ->
+            if (token.claims["admin"] == true) footerAdapter.showReview()
+        }
         binding.profileRecycler.adapter = ConcatAdapter(headerAdapter, historyAdapter, footerAdapter)
 
         val uid = session.firebaseUid
@@ -214,7 +222,15 @@ class ProfileFragment : Fragment() {
 
     private class ProfileFooterAdapter(
         private val onLogout: () -> Unit,
+        private val onReview: () -> Unit,
     ) : RecyclerView.Adapter<ProfileFooterAdapter.VH>() {
+
+        private var reviewVisible = false
+
+        fun showReview() {
+            reviewVisible = true
+            notifyItemChanged(0)
+        }
 
         override fun getItemCount() = 1
 
@@ -223,6 +239,8 @@ class ProfileFragment : Fragment() {
 
         override fun onBindViewHolder(holder: VH, position: Int) {
             holder.b.logoutButton.setOnClickListener { onLogout() }
+            holder.b.reviewButton.isVisible = reviewVisible
+            holder.b.reviewButton.setOnClickListener { onReview() }
         }
 
         class VH(val b: ItemProfileFooterBinding) : RecyclerView.ViewHolder(b.root)

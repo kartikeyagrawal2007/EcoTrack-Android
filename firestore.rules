@@ -66,6 +66,10 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Faculty accounts carry the custom claim admin = true (see functions/scripts/make-admin.js).
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.admin == true;
+    }
     function isOwner(uid) {
       return isAuthenticated() && request.auth.uid == uid;
     }
@@ -85,7 +89,7 @@ service cloud.firestore {
     }
 
     function isValidUser(data) {
-      return hasOnlyAllowedFields(['name', 'phone', 'department', 'year', 'points', 'lastCompletionId'])
+      return hasOnlyAllowedFields(['name', 'phone', 'department', 'year', 'points', 'lastCompletionId', 'approvedPoints'])
         && hasRequiredFields(['name', 'phone', 'department', 'year', 'points'])
         && validStringLength('name', 2, 60)
         && data.phone is string
@@ -102,8 +106,25 @@ service cloud.firestore {
     }
 
     function isValidCompletion(data, completionId) {
-      return hasOnlyAllowedFields(['uid', 'challengeId', 'date', 'proofPath', 'points'])
-        && hasRequiredFields(['uid', 'challengeId', 'date', 'proofPath', 'points'])
+      return hasOnlyAllowedFields(['uid', 'challengeId', 'date', 'proofPath', 'points', 'source', 'status',
+          'capturedAt', 'createdAt', 'hasLocation', 'lat', 'lng', 'accuracyM', 'mock', 'inGeofence',
+          'labels', 'labelMatch', 'hash', 'duplicate', 'deviceModel', 'appVersion'])
+        && hasRequiredFields(['uid', 'challengeId', 'date', 'proofPath', 'points', 'source', 'status',
+          'capturedAt', 'createdAt', 'hasLocation', 'lat', 'lng', 'accuracyM', 'mock', 'inGeofence',
+          'labels', 'labelMatch', 'hash', 'duplicate', 'deviceModel', 'appVersion'])
+        && data.source == 'camera'
+        && data.status == 'pending'
+        && data.duplicate == false
+        && data.createdAt == request.time
+        && data.capturedAt is timestamp
+        && data.capturedAt > request.time - duration.value(10, 'm')
+        && data.capturedAt < request.time + duration.value(10, 'm')
+        && data.hasLocation is bool && data.mock is bool && data.inGeofence is bool
+        && data.lat is number && data.lng is number && data.accuracyM is number
+        && data.labels is list && data.labelMatch is bool
+        && data.hash is string && data.hash.size() <= 16
+        && data.deviceModel is string && data.deviceModel.size() <= 60
+        && data.appVersion is string && data.appVersion.size() <= 30
         && data.uid is string
         && data.uid == request.auth.uid
         && validStringLength('challengeId', 1, 40)
@@ -197,7 +218,8 @@ service cloud.firestore {
         && request.resource.data.points == 0;
       allow update: if isOwner(uid)
         && isValidUser(request.resource.data)
-        && isValidPointsChange(uid);
+        && isValidPointsChange(uid)
+        && request.resource.data.get('approvedPoints', 0) == resource.data.get('approvedPoints', 0);
       allow delete: if false;
     }
 
@@ -211,16 +233,24 @@ service cloud.firestore {
             || (resource != null && resource.data.uid == request.auth.uid));
       allow list: if isAuthenticated()
         && resource.data.uid == request.auth.uid;
+      allow get, list: if isAdmin();
       allow create: if isAuthenticated()
         && isValidCompletion(request.resource.data, completionId);
-      allow update, delete: if false;
+      // Faculty can only decide a pending proof; every other field stays as written.
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'reviewedBy', 'reviewedAt', 'reason'])
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.reviewedBy == request.auth.uid;
+      allow delete: if false;
     }
 
     // Proofs: students can read only their own proof photos and create one per
     // completion under uid_challengeId_yyyy-MM-dd with JPEG bytes <= 200 KB.
     match /proofs/{proofId} {
-      allow read: if isAuthenticated()
-        && resource.data.uid == request.auth.uid;
+      allow read: if isAdmin()
+        || (isAuthenticated() && resource.data.uid == request.auth.uid);
       allow create: if isAuthenticated()
         && request.resource.data.uid == request.auth.uid
         && isValidProof(request.resource.data, proofId);

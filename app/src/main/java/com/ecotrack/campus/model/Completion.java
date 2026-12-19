@@ -10,6 +10,8 @@ public class Completion {
     private final String completedOn; // yyyy-MM-dd
     private final String proofPath;
     private final int points;
+    /** pending, approved or rejected; older completions count as approved. */
+    private String status = "approved";
 
     public Completion(long id, String challengeTitle, String category, String completedOn,
                       String proofPath, int points) {
@@ -34,4 +36,6 @@ public class Completion {
     public String getCompletedOn() { return completedOn; }
     public String getProofPath() { return proofPath; }
     public int getPoints() { return points; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 }

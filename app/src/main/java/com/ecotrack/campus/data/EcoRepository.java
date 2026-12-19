@@ -357,14 +357,17 @@ public class EcoRepository {
                         String challengeId = doc.getString("challengeId");
                         String date = doc.getString("date");
                         String proofPath = doc.getString("proofPath");
+                        String status = doc.getString("status");
                         Long pts = doc.getLong("points");
                         if (challengeId == null || date == null) continue;
                         Challenge meta = byId.get(challengeId);
                         String title = meta != null ? meta.getTitle() : challengeId;
                         String category = meta != null ? meta.getCategory() : Challenge.CATEGORY_GREEN;
                         int points = pts != null ? pts.intValue() : (meta != null ? meta.getPoints() : 0);
-                        completions.add(new Completion(
-                                0L, challengeId, title, category, date, proofPath, points));
+                        Completion done = new Completion(
+                                0L, challengeId, title, category, date, proofPath, points);
+                        if (status != null) done.setStatus(status);
+                        completions.add(done);
                     }
                     callback.onSuccess(completions);
                 })
@@ -377,7 +380,7 @@ public class EcoRepository {
      * a single transaction. Returns {@code false} if already completed today without modifying points.
      */
     public void completeChallenge(String firebaseUid, Challenge challenge, byte[] proofBytes,
-                                  Callback<Boolean> callback) {
+                                  Map<String, Object> meta, Callback<Boolean> callback) {
         if (firebaseUid == null || firebaseUid.trim().isEmpty()) {
             callback.onError(new IllegalArgumentException("User not signed in."));
             return;
@@ -413,6 +416,10 @@ public class EcoRepository {
             completionData.put("date", date.toString());
             completionData.put("proofPath", proofPath);
             completionData.put("points", challenge.getPoints());
+            completionData.putAll(meta);
+            long capturedMillis = (Long) completionData.remove("capturedAtMillis");
+            completionData.put("capturedAt", new Timestamp(new java.util.Date(capturedMillis)));
+            completionData.put("createdAt", FieldValue.serverTimestamp());
             transaction.set(completionDoc, completionData);
 
             Map<String, Object> proofData = new HashMap<>();
