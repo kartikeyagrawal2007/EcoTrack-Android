@@ -27,6 +27,56 @@
             android:text="@string/events_subtitle" />
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/eventsLoading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="@dimen/space_48"
+        android:visibility="gone">
+
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:indeterminate="true"
+            app:indicatorColor="@color/green_700" />
+
+        <TextView
+            style="@style/Text.EcoTrack.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/loading_events" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/eventsError"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="@dimen/screen_padding"
+        android:background="@drawable/bg_upload_area"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="@dimen/space_24"
+        android:visibility="gone">
+
+        <TextView
+            style="@style/Text.EcoTrack.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/events_load_error" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/retryEventsButton"
+            style="@style/Widget.EcoTrack.Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/retry" />
+    </LinearLayout>
+
     <TextView
         android:id="@+id/emptyText"
         style="@style/Text.EcoTrack.Secondary"
@@ -41,7 +91,8 @@
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/eventList"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:clipToPadding="false"
         android:padding="@dimen/screen_padding"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"

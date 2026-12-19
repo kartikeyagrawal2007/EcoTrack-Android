@@ -1,0 +1,264 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid} (Firebase Auth UID)
+    // Fields:
+    //   - name: string (required, 2..60 chars)
+    //   - phone: string (required, 10 digits starting with 6-9)
+    //   - department: string (required, 1..40 chars)
+    //   - year: string (required, 0..30 chars)
+    //   - points: int (required, >= 0)
+    //
+    // Collection: challenges
+    // Document ID: {challengeId} (e.g. c1..c8)
+    // Fields:
+    //   - title: string
+    //   - description: string
+    //   - category: string
+    //   - points: int
+    //
+    // Collection: completions
+    // Document ID: {uid}_{challengeId}_{yyyy-MM-dd}
+    // Fields:
+    //   - uid: string (required, must match request.auth.uid)
+    //   - challengeId: string (required, 1..40 chars)
+    //   - date: string (required, yyyy-MM-dd)
+    //   - proofPath: string (required, 1..500 chars)
+    //   - points: int (required, > 0)
+    //
+    // Collection: proofs
+    // Document ID: {completionId} ({uid}_{challengeId}_{yyyy-MM-dd})
+    // Fields:
+    //   - uid: string (required, must match request.auth.uid)
+    //   - completionId: string (required, must match document ID)
+    //   - image: bytes (required, 1..204800 bytes / max 200 KB)
+    //   - createdAt: timestamp (required, server timestamp == request.time)
+    //
+    // Collection: events
+    // Document ID: {eventId} (e.g. e1..e4)
+    // Fields:
+    //   - title: string
+    //   - description: string
+    //   - location: string
+    //   - startsAt: timestamp
+    //   - attendees: int (>= 0)
+    //
+    // Subcollection: events/{eventId}/rsvps
+    // Document ID: {uid} (Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required, must match request.auth.uid)
+    //   - createdAt: timestamp (required, server timestamp == request.time)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string
+        && request.resource.data[field].size() >= minLen
+        && request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['name', 'phone', 'department', 'year', 'points', 'lastCompletionId'])
+        && hasRequiredFields(['name', 'phone', 'department', 'year', 'points'])
+        && validStringLength('name', 2, 60)
+        && data.phone is string
+        && data.phone.matches('^[6-9]\\d{9}$')
+        && validStringLength('department', 1, 40)
+        && validStringLength('year', 0, 30)
+        && data.points is int
+        && data.points >= 0
+        && data.points <= 1000000;
+    }
+
+    function isValidCompletionId(completionId, uid) {
+      return completionId.matches('^' + uid + '_.+_\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidCompletion(data, completionId) {
+      return hasOnlyAllowedFields(['uid', 'challengeId', 'date', 'proofPath', 'points'])
+        && hasRequiredFields(['uid', 'challengeId', 'date', 'proofPath', 'points'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && validStringLength('challengeId', 1, 40)
+        && data.date is string
+        && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && completionId == request.auth.uid + '_' + data.challengeId + '_' + data.date
+        && validStringLength('proofPath', 1, 500)
+        && data.points is int
+        && data.points > 0
+        && data.points <= 1000
+        && exists(/databases/$(database)/documents/challenges/$(data.challengeId))
+        && data.points == get(/databases/$(database)/documents/challenges/$(data.challengeId)).data.points
+        && isAroundToday(data.date);
+    }
+
+    // The completion date must be "today" on the device. The window allows for time zones
+    // (UTC-14 to UTC+14) but stops back-dated or future-dated completions.
+    function isAroundToday(dateStr) {
+      let p = dateStr.split('-');
+      let day = timestamp.date(int(p[0]), int(p[1]), int(p[2]));
+      return request.time > day - duration.value(14, 'h')
+        && request.time < day + duration.value(38, 'h');
+    }
+
+    // Points may only go up by exactly the points of a completion created in the same write.
+    function isValidPointsChange(uid) {
+      let before = resource.data.points;
+      let after = request.resource.data.points;
+      let cid = request.resource.data.get('lastCompletionId', '');
+      let path = /databases/$(database)/documents/completions/$(cid);
+      return after == before
+        || (cid is string
+          && isValidCompletionId(cid, uid)
+          && !exists(path)
+          && existsAfter(path)
+          && after == before + getAfter(path).data.points);
+    }
+
+    function isValidProof(data, proofId) {
+      return hasOnlyAllowedFields(['uid', 'completionId', 'image', 'createdAt'])
+        && hasRequiredFields(['uid', 'completionId', 'image', 'createdAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && isValidCompletionId(proofId, request.auth.uid)
+        && data.completionId is string
+        && data.completionId == proofId
+        && data.image is bytes
+        && data.image.size() > 0
+        && data.image.size() <= 204800
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    function isValidRsvp(data, uid) {
+      return hasOnlyAllowedFields(['uid', 'createdAt'])
+        && hasRequiredFields(['uid', 'createdAt'])
+        && data.uid is string
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    function isValidEventAttendanceUpdate(eventId) {
+      let rsvpPath = /databases/$(database)/documents/events/$(eventId)/rsvps/$(request.auth.uid);
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attendees'])
+        && request.resource.data.attendees is int
+        && resource.data.attendees is int
+        && request.resource.data.attendees >= 0
+        && (
+          (request.resource.data.attendees == resource.data.attendees + 1
+            && !exists(rsvpPath)
+            && existsAfter(rsvpPath))
+          ||
+          (request.resource.data.attendees == resource.data.attendees - 1
+            && exists(rsvpPath)
+            && !existsAfter(rsvpPath))
+        );
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Users: any signed-in student can read (required for leaderboard);
+    // only the owner can create (starting at 0 points) or update their own doc.
+    match /users/{uid} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(uid)
+        && isValidUser(request.resource.data)
+        && request.resource.data.points == 0;
+      allow update: if isOwner(uid)
+        && isValidUser(request.resource.data)
+        && isValidPointsChange(uid);
+      allow delete: if false;
+    }
+
+    // Completions: students can read only their own completions and create each
+    // challenge completion once per day under uid_challengeId_yyyy-MM-dd.
+    // On get, allow checking a non-existent doc with the caller's uid prefix
+    // so the completion transaction's existence check succeeds before creation.
+    match /completions/{completionId} {
+      allow get: if isAuthenticated()
+        && ((resource == null && isValidCompletionId(completionId, request.auth.uid))
+            || (resource != null && resource.data.uid == request.auth.uid));
+      allow list: if isAuthenticated()
+        && resource.data.uid == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidCompletion(request.resource.data, completionId);
+      allow update, delete: if false;
+    }
+
+    // Proofs: students can read only their own proof photos and create one per
+    // completion under uid_challengeId_yyyy-MM-dd with JPEG bytes <= 200 KB.
+    match /proofs/{proofId} {
+      allow read: if isAuthenticated()
+        && resource.data.uid == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.uid == request.auth.uid
+        && isValidProof(request.resource.data, proofId);
+      allow update, delete: if false;
+    }
+
+    // Challenges: read-only catalog for signed-in students; no client writes.
+    match /challenges/{challengeId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // Events: signed-in students can read; clients can only update attendees by +1 or -1
+    // in the same atomic transaction that creates or deletes their own rsvps/{uid} doc.
+    match /events/{eventId} {
+      allow read: if isAuthenticated();
+      allow create, delete: if false;
+      allow update: if isAuthenticated()
+        && isValidEventAttendanceUpdate(eventId);
+
+      match /rsvps/{uid} {
+        allow get: if isOwner(uid)
+          && (resource == null || resource.data.uid == request.auth.uid);
+        allow list: if isAuthenticated()
+          && resource.data.uid == request.auth.uid;
+        allow create: if isOwner(uid)
+          && exists(/databases/$(database)/documents/events/$(eventId))
+          && isValidRsvp(request.resource.data, uid);
+        allow update: if false;
+        allow delete: if isOwner(uid)
+          && resource != null
+          && resource.data.uid == request.auth.uid;
+      }
+    }
+
+    // Deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

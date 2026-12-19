@@ -276,6 +276,18 @@
                             android:id="@+id/otp4"
                             style="@style/OtpBox"
                             android:hint="@string/otp_box_hint"
+                            android:importantForAutofill="no" />
+
+                        <EditText
+                            android:id="@+id/otp5"
+                            style="@style/OtpBox"
+                            android:hint="@string/otp_box_hint"
+                            android:importantForAutofill="no" />
+
+                        <EditText
+                            android:id="@+id/otp6"
+                            style="@style/OtpBox"
+                            android:hint="@string/otp_box_hint"
                             android:importantForAutofill="no"
                             android:layout_marginEnd="0dp" />
                     </LinearLayout>

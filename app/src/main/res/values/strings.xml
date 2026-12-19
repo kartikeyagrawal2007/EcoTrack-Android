@@ -13,18 +13,20 @@
     <string name="phone_prefix">+91</string>
     <string name="send_otp">Send OTP</string>
     <string name="verify_continue">Verify and continue</string>
-    <string name="otp_title">Enter the 4-digit code</string>
+    <string name="otp_title">Enter the 6-digit code</string>
     <string name="otp_sent_to">Sent to +91 %1$s</string>
     <string name="resend_in">Resend code in %1$ds</string>
     <string name="resend_code">Resend code</string>
     <string name="change_number">Change number</string>
-    <string name="demo_otp_message">Your EcoTrack code is %1$s</string>
-    <string name="autofill">Fill in</string>
     <string name="error_name">Enter your full name (letters only).</string>
     <string name="error_phone">Enter a 10-digit mobile number starting with 6, 7, 8 or 9.</string>
+    <string name="error_invalid_phone_firebase">That mobile number couldn\'t be verified. Check the number and try again.</string>
+    <string name="error_no_network">No internet connection. Check your network and try again.</string>
+    <string name="error_too_many_requests">Too many attempts. Please wait a bit and try again.</string>
+    <string name="error_auth_generic">Verification failed. Please try again.</string>
     <string name="error_branch">Choose your branch.</string>
     <string name="error_year">Choose your year.</string>
-    <string name="error_account_exists">An account with this number already exists. Log in instead.</string>
+    <string name="existing_account_logged_in">This number already had an account. Logged you in.</string>
     <string name="error_no_account">No account uses this number. Sign up first.</string>
     <string name="error_wrong_otp">That code doesn\'t match. Check the code and try again.</string>
     <string name="otp_box_hint">–</string>
@@ -45,6 +47,9 @@
     <string name="done">Done</string>
     <string name="today_progress">%1$d of %2$d done today</string>
     <string name="all_done_today">All challenges done for today. New ones unlock at midnight.</string>
+    <string name="loading_challenges">Loading today\'s challenges…</string>
+    <string name="challenges_load_error">Couldn\'t load challenges. Check your connection and try again.</string>
+    <string name="retry">Retry</string>
 
     <!-- Proof upload -->
     <string name="complete_challenge">Complete challenge</string>
@@ -56,7 +61,9 @@
     <string name="proof_preview_desc">Proof photo preview</string>
     <string name="no_camera_app">No camera app found. Choose a photo from the gallery instead.</string>
     <string name="photo_save_failed">Couldn\'t save that photo. Try another one.</string>
+    <string name="photo_too_large">Photo is too large (max 200 KB). Choose a smaller photo.</string>
     <string name="already_completed">You already completed this challenge today.</string>
+    <string name="submit_failed">Couldn\'t save your completion. Check your connection and try again.</string>
     <string name="close">Close</string>
 
     <!-- Success -->
@@ -68,6 +75,13 @@
     <string name="leaderboard_subtitle">Points earned by students on campus</string>
     <string name="you_suffix">%1$s (you)</string>
     <string name="your_rank">Your rank: #%1$d of %2$d</string>
+    <string name="your_rank_short">Your rank: #%1$d</string>
+    <string name="not_in_top_20">Not in top 20</string>
+    <string name="not_in_top_20_rank">Your rank: #%1$d (not in top 20)</string>
+    <string name="rank_outside_top">20+</string>
+    <string name="loading_leaderboard">Loading leaderboard…</string>
+    <string name="leaderboard_load_error">Couldn\'t load the leaderboard. Check your connection and try again.</string>
+    <string name="leaderboard_empty">No students on the leaderboard yet.</string>
 
     <!-- Events -->
     <string name="events_title">Campus events</string>
@@ -77,7 +91,10 @@
     <string name="attendees_count">%1$d going</string>
     <string name="rsvp_added">You\'re going to %1$s</string>
     <string name="rsvp_removed">RSVP cancelled for %1$s</string>
+    <string name="rsvp_failed">Couldn\'t update RSVP. Check your connection and try again.</string>
     <string name="no_events">No upcoming events right now. Check back next week.</string>
+    <string name="loading_events">Loading campus events…</string>
+    <string name="events_load_error">Couldn\'t load campus events. Check your connection and try again.</string>
 
     <!-- Profile -->
     <string name="stat_points">Points</string>
@@ -85,6 +102,8 @@
     <string name="stat_streak">Day streak</string>
     <string name="history_title">Your completed challenges</string>
     <string name="history_empty">Challenges you complete will show up here with your proof photo.</string>
+    <string name="loading_profile">Loading your activity…</string>
+    <string name="profile_load_error">Couldn\'t load your points and history. Check your connection and try again.</string>
     <string name="log_out">Log out</string>
     <string name="log_out_confirm_title">Log out of EcoTrack?</string>
     <string name="log_out_confirm_body">Your points and history stay saved on this phone.</string>

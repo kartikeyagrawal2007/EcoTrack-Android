@@ -110,12 +110,38 @@
             app:iconGravity="textStart" />
     </LinearLayout>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/submitButton"
-        style="@style/Widget.EcoTrack.Button"
+    <TextView
+        android:id="@+id/submitError"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_16"
-        android:enabled="false"
-        android:text="@string/submit_proof" />
+        android:layout_marginTop="@dimen/space_12"
+        android:gravity="center"
+        android:textColor="@color/error"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_16">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/submitButton"
+            style="@style/Widget.EcoTrack.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/submit_proof" />
+
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/submitProgress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:indeterminate="true"
+            android:visibility="gone"
+            app:indicatorColor="@color/white"
+            app:indicatorSize="24dp"
+            app:trackThickness="3dp" />
+    </FrameLayout>
 </LinearLayout>

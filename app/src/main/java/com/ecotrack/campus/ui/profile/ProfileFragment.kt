@@ -7,18 +7,36 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.ConcatAdapter
+import androidx.recyclerview.widget.RecyclerView
 import com.ecotrack.campus.R
 import com.ecotrack.campus.data.EcoRepository
 import com.ecotrack.campus.databinding.FragmentProfileBinding
+import com.ecotrack.campus.databinding.ItemProfileFooterBinding
+import com.ecotrack.campus.databinding.ItemProfileHeaderBinding
+import com.ecotrack.campus.model.Completion
+import com.ecotrack.campus.model.User
 import com.ecotrack.campus.ui.auth.AuthActivity
 import com.ecotrack.campus.ui.common.initialsOf
+import com.ecotrack.campus.util.CompletionUtils
 import com.ecotrack.campus.util.SessionManager
+import com.ecotrack.campus.util.UserUtils
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.firebase.auth.FirebaseAuth
+import java.time.LocalDate
 
 class ProfileFragment : Fragment() {
 
     private var _binding: FragmentProfileBinding? = null
     private val binding get() = _binding!!
+
+    private lateinit var session: SessionManager
+    private lateinit var repository: EcoRepository
+    private lateinit var headerAdapter: ProfileHeaderAdapter
+    private lateinit var historyAdapter: HistoryAdapter
+    private lateinit var footerAdapter: ProfileFooterAdapter
+    private var hasLoadedOnce = false
+    private var loadGeneration = 0
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentProfileBinding.inflate(inflater, container, false)
@@ -26,40 +44,187 @@ class ProfileFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        val session = SessionManager(requireContext())
-        val repository = EcoRepository(requireContext())
-        val userId = session.userId
-        val user = repository.getUser(userId) ?: return
+        session = SessionManager(requireContext())
+        repository = EcoRepository(requireContext())
 
-        binding.avatar.text = initialsOf(user.name)
-        binding.name.text = user.name
-        binding.department.text = user.department
-        binding.phone.text = getString(R.string.phone_display, user.phone.take(5), user.phone.drop(5))
+        headerAdapter = ProfileHeaderAdapter(onRetry = ::loadProfileData)
+        historyAdapter = HistoryAdapter(repository)
+        footerAdapter = ProfileFooterAdapter(onLogout = ::confirmLogout)
+        binding.profileRecycler.adapter = ConcatAdapter(headerAdapter, historyAdapter, footerAdapter)
 
-        binding.statPoints.text = getString(R.string.number, repository.getTotalPoints(userId))
-        binding.statDone.text = getString(R.string.number, repository.getCompletedCount(userId))
-        binding.statStreak.text = getString(R.string.number, repository.getCurrentStreak(userId))
-
-        val history = repository.getHistory(userId)
-        binding.historyList.adapter = HistoryAdapter(history)
-        binding.historyEmpty.isVisible = history.isEmpty()
-
-        binding.logoutButton.setOnClickListener {
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.log_out_confirm_title)
-                .setMessage(R.string.log_out_confirm_body)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.log_out) { _, _ ->
-                    session.logout()
-                    startActivity(Intent(requireContext(), AuthActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-                }
-                .show()
+        val uid = session.firebaseUid
+        val localFallback = repository.getUser(session.userId)
+        if (UserUtils.matchesFirebaseUid(localFallback, uid) && localFallback != null) {
+            headerAdapter.updateUser(localFallback)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadProfileData()
+    }
+
+    private fun loadProfileData() {
+        val uid = session.firebaseUid
+        if (uid.isNullOrEmpty()) {
+            headerAdapter.updateState(loading = false, error = true)
+            historyAdapter.submitList(emptyList())
+            return
+        }
+
+        if (!hasLoadedOnce) {
+            headerAdapter.updateState(loading = true, error = false)
+        }
+
+        val generation = ++loadGeneration
+        var remoteUser: User? = null
+        var history: List<Completion>? = null
+        var failed = false
+
+        fun finishIfReady() {
+            if (_binding == null || !isAdded || generation != loadGeneration || failed) return
+            val user = remoteUser ?: return
+            val items = history ?: return
+            hasLoadedOnce = true
+            if (user.id > 0 && user.id != session.userId) {
+                session.login(uid, user.id)
+            }
+            headerAdapter.updateUser(user)
+            headerAdapter.updateStats(
+                points = user.points,
+                done = items.size,
+                streak = CompletionUtils.streak(items, LocalDate.now()),
+                emptyHistory = items.isEmpty(),
+            )
+            headerAdapter.updateState(loading = false, error = false)
+            historyAdapter.submitList(items)
+        }
+
+        fun onFailure() {
+            if (_binding == null || !isAdded || generation != loadGeneration || failed) return
+            failed = true
+            if (!hasLoadedOnce) {
+                headerAdapter.updateState(loading = false, error = true)
+            }
+        }
+
+        repository.getUser(uid, object : EcoRepository.Callback<User?> {
+            override fun onSuccess(result: User?) {
+                if (result == null) {
+                    onFailure()
+                    return
+                }
+                remoteUser = result
+                finishIfReady()
+            }
+
+            override fun onError(e: Exception) = onFailure()
+        })
+
+        repository.getHistory(uid, object : EcoRepository.Callback<List<Completion>> {
+            override fun onSuccess(result: List<Completion>) {
+                history = result
+                finishIfReady()
+            }
+
+            override fun onError(e: Exception) = onFailure()
+        })
+    }
+
+    private fun confirmLogout() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.log_out_confirm_title)
+            .setMessage(R.string.log_out_confirm_body)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.log_out) { _, _ ->
+                FirebaseAuth.getInstance().signOut()
+                session.logout()
+                startActivity(Intent(requireContext(), AuthActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            }
+            .show()
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    private class ProfileHeaderAdapter(
+        private val onRetry: () -> Unit,
+    ) : RecyclerView.Adapter<ProfileHeaderAdapter.VH>() {
+
+        private var user: User? = null
+        private var points: Int = 0
+        private var done: Int = 0
+        private var streak: Int = 0
+        private var emptyHistory: Boolean = false
+        private var loading: Boolean = false
+        private var error: Boolean = false
+
+        fun updateUser(user: User) {
+            this.user = user
+            notifyItemChanged(0)
+        }
+
+        fun updateStats(points: Int, done: Int, streak: Int, emptyHistory: Boolean) {
+            this.points = points
+            this.done = done
+            this.streak = streak
+            this.emptyHistory = emptyHistory
+            notifyItemChanged(0)
+        }
+
+        fun updateState(loading: Boolean, error: Boolean) {
+            this.loading = loading
+            this.error = error
+            notifyItemChanged(0)
+        }
+
+        override fun getItemCount() = 1
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+            VH(ItemProfileHeaderBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            val b = holder.b
+            val ctx = b.root.context
+            user?.let { u ->
+                b.avatar.text = initialsOf(u.name)
+                b.name.text = u.name
+                b.department.text = u.department
+                b.phone.text = if (u.phone.length >= 10) {
+                    ctx.getString(R.string.phone_display, u.phone.take(5), u.phone.drop(5))
+                } else {
+                    u.phone
+                }
+            }
+            b.profileLoading.isVisible = loading
+            b.profileError.isVisible = error
+            b.profileContent.isVisible = !loading && !error
+            b.statPoints.text = ctx.getString(R.string.number, points)
+            b.statDone.text = ctx.getString(R.string.number, done)
+            b.statStreak.text = ctx.getString(R.string.number, streak)
+            b.historyEmpty.isVisible = emptyHistory
+            b.retryProfileButton.setOnClickListener { onRetry() }
+        }
+
+        class VH(val b: ItemProfileHeaderBinding) : RecyclerView.ViewHolder(b.root)
+    }
+
+    private class ProfileFooterAdapter(
+        private val onLogout: () -> Unit,
+    ) : RecyclerView.Adapter<ProfileFooterAdapter.VH>() {
+
+        override fun getItemCount() = 1
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+            VH(ItemProfileFooterBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            holder.b.logoutButton.setOnClickListener { onLogout() }
+        }
+
+        class VH(val b: ItemProfileFooterBinding) : RecyclerView.ViewHolder(b.root)
     }
 }
