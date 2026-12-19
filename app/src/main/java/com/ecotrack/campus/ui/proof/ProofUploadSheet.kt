@@ -1,6 +1,21 @@
 package com.ecotrack.campus.ui.proof
 
 import android.content.ActivityNotFoundException
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.location.Location
+import android.os.Build
+import androidx.core.content.ContextCompat
+import com.ecotrack.campus.util.ProofChecks
+import com.ecotrack.campus.util.ProofMeta
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import android.content.Context.CONNECTIVITY_SERVICE
 import android.content.DialogInterface
 import android.net.ConnectivityManager
@@ -48,21 +63,25 @@ class ProofUploadSheet : BottomSheetDialogFragment() {
     private var proofPath: String? = null
     /** File the camera app is writing into. */
     private var pendingCameraPath: String? = null
+    private var capturedAt = 0L
+    private var location: Location? = null
+    private var labels: List<String> = emptyList()
+    private var photoHash = ""
     private var submitted = false
     private var retryState = false
 
     private val ioExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    private val pickPhoto = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-        if (uri == null) return@registerForActivityResult
-        processGalleryUri(uri)
-    }
+    private val locationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { launchCamera() }
 
     private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         val path = pendingCameraPath ?: return@registerForActivityResult
         pendingCameraPath = null
         if (saved && File(path).length() > 0) {
+            capturedAt = System.currentTimeMillis()
+            fetchLocation()
             compressAndAttach(path)
         } else {
             File(path).delete()
@@ -95,13 +114,63 @@ class ProofUploadSheet : BottomSheetDialogFragment() {
         binding.instructions.text = getString(R.string.proof_instructions, ch.points)
 
         binding.closeButton.setOnClickListener { dismiss() }
-        binding.choosePhotoButton.setOnClickListener {
-            pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        }
-        binding.takePhotoButton.setOnClickListener { launchCamera() }
+        // Camera only: proofs must be taken live so time and place can be recorded.
+        binding.choosePhotoButton.isVisible = false
+        binding.takePhotoButton.setOnClickListener { onTakePhotoClicked() }
         binding.submitButton.setOnClickListener { submit() }
 
         proofPath?.let { showPreview(it) }
+    }
+
+    private fun hasLocationPermission() = ContextCompat.checkSelfPermission(
+        requireContext(), Manifest.permission.ACCESS_FINE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED
+
+    private fun onTakePhotoClicked() {
+        if (hasLocationPermission()) launchCamera()
+        else locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+
+    /** Reads the current position when the photo is taken. Without it the proof is flagged. */
+    @SuppressLint("MissingPermission")
+    private fun fetchLocation() {
+        location = null
+        if (!hasLocationPermission()) return
+        LocationServices.getFusedLocationProviderClient(requireContext())
+            .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+            .addOnSuccessListener { location = it }
+    }
+
+    /** Computes the duplicate-check hash and on-device image labels for faculty review flags. */
+    private fun analyze(path: String) {
+        labels = emptyList()
+        photoHash = ""
+        ioExecutor.execute {
+            val bmp = ImageUtils.decodeSampled(path, 320, 320) ?: return@execute
+            val small = Bitmap.createScaledBitmap(bmp, 9, 8, true)
+            val gray = IntArray(72) { i ->
+                val c = small.getPixel(i % 9, i / 9)
+                (Color.red(c) * 30 + Color.green(c) * 59 + Color.blue(c) * 11) / 100
+            }
+            val hash = ProofChecks.dHash(gray)
+            mainHandler.post { photoHash = hash }
+            ImageLabeling.getClient(ImageLabelerOptions.Builder().setConfidenceThreshold(0.6f).build())
+                .process(InputImage.fromBitmap(bmp, 0))
+                .addOnSuccessListener { result -> labels = result.map { it.text } }
+        }
+    }
+
+    private fun buildMeta(ch: Challenge): Map<String, Any> {
+        val loc = location
+        val mock = loc != null && if (Build.VERSION.SDK_INT >= 31) loc.isMock
+        else @Suppress("DEPRECATION") loc.isFromMockProvider
+        val version = try {
+            requireContext().packageManager.getPackageInfo(requireContext().packageName, 0).versionName
+        } catch (e: PackageManager.NameNotFoundException) { "" }
+        return ProofMeta.toMap(
+            loc != null, loc?.latitude ?: 0.0, loc?.longitude ?: 0.0, loc?.accuracy ?: 0f, mock,
+            capturedAt, ch.id, labels, photoHash, Build.MODEL, version
+        )
     }
 
     private fun launchCamera() {
@@ -115,32 +184,6 @@ class ProofUploadSheet : BottomSheetDialogFragment() {
         } catch (e: ActivityNotFoundException) {
             pendingCameraPath = null
             Toast.makeText(requireContext(), R.string.no_camera_app, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun processGalleryUri(uri: Uri) {
-        val appContext = requireContext().applicationContext
-        setPhotoButtonsEnabled(false)
-        binding.submitError.isVisible = false
-        ioExecutor.execute {
-            try {
-                val copied = ImageUtils.copyToProofs(appContext, uri)
-                ImageUtils.compressProofToFile(copied.absolutePath)
-                mainHandler.post {
-                    if (!isAdded || _binding == null) {
-                        copied.delete()
-                        return@post
-                    }
-                    setPhotoButtonsEnabled(true)
-                    attachPhoto(copied.absolutePath)
-                }
-            } catch (e: IOException) {
-                mainHandler.post {
-                    if (!isAdded || _binding == null) return@post
-                    setPhotoButtonsEnabled(true)
-                    showPhotoError(e)
-                }
-            }
         }
     }
 
@@ -181,7 +224,6 @@ class ProofUploadSheet : BottomSheetDialogFragment() {
 
     private fun setPhotoButtonsEnabled(enabled: Boolean) {
         binding.takePhotoButton.isEnabled = enabled
-        binding.choosePhotoButton.isEnabled = enabled
     }
 
     private fun attachPhoto(path: String) {
@@ -192,6 +234,7 @@ class ProofUploadSheet : BottomSheetDialogFragment() {
         binding.submitError.isVisible = false
         binding.submitButton.setText(R.string.submit_proof)
         showPreview(path)
+        analyze(path)
     }
 
     private fun showPreview(path: String) {
@@ -234,7 +277,7 @@ class ProofUploadSheet : BottomSheetDialogFragment() {
 
             mainHandler.post {
                 if (!isAdded || _binding == null) return@post
-                repository.completeChallenge(uid, ch, bytes, object : EcoRepository.Callback<Boolean> {
+                repository.completeChallenge(uid, ch, bytes, buildMeta(ch), object : EcoRepository.Callback<Boolean> {
                     override fun onSuccess(saved: Boolean) {
                         if (!isAdded || _binding == null) return
                         setSubmitting(false)

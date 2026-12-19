@@ -1,0 +1,12 @@
+const assert = require("assert");
+const { creditsFor, csvCell } = require("../lib/credits");
+assert.strictEqual(creditsFor(0), 0);
+assert.strictEqual(creditsFor(99), 0);
+assert.strictEqual(creditsFor(100), 1);
+assert.strictEqual(creditsFor(250), 2);
+assert.strictEqual(creditsFor(100000), 4);
+assert.strictEqual(creditsFor(-5), 0);
+assert.strictEqual(creditsFor(undefined), 0);
+assert.strictEqual(csvCell('A, "B"'), '"A, ""B"""');
+assert.strictEqual(csvCell(null), "");
+console.log("credits tests passed");

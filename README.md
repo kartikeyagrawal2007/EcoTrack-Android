@@ -108,3 +108,14 @@ app/src/main/java/com/ecotrack/campus/
 - **Phone numbers readable by signed-in users:** `users/{uid}` currently stores `phone` alongside `name`, `department`, `year`, and `points`, and is readable by any signed-in user for the leaderboard. Splitting private contact info into a separate owner-only collection is recommended before public release.
 - **Prototype photo storage in Firestore:** Storing JPEG `Blob`s inside `proofs/{id}` avoids requiring a Firebase Blaze plan for Storage, but is intended for a small prototype rather than large-scale media hosting.
 - **No faculty/admin view yet:** Submitted proofs are stored and displayed in the student's history without an admin approval/rejection workflow or push reminders.
+
+## Credit-ready proofs (Review 2+)
+
+- **Camera only.** Proofs are taken live; the gallery option was removed.
+- **Recorded with each proof:** capture time, GPS position and accuracy, whether the position is a mock location, whether it is inside the campus boundary (`util/ProofMeta.java`, centre and radius set there), device model and app version.
+- **Automatic checks (flag only):** on-device ML Kit labels compared with words expected for the challenge, and a perceptual photo hash. Cloud Functions flag a hash already used by anyone (`functions/index.js`).
+- **Faculty review:** accounts with the `admin` claim see **Review proofs** on the Profile tab. Approving makes the proof count towards `approvedPoints`; rejecting removes its points from the leaderboard total. Students see *Pending review* or *Rejected* in their history.
+- **Credit export:** `node functions/scripts/export-credits.js <from> <to>` writes a CSV of approved points and credits per student (rule in `functions/lib/credits.js`: 100 points = 1 credit, max 4 per semester; change once the college agrees).
+- **Audit log:** every submission, decision and export is written to the `audit` collection, which no app user can read.
+- **Setup:** `cd functions && npm install`, deploy with `firebase deploy --only functions,firestore:rules` (Functions need the Blaze plan). Make a faculty account with `node functions/scripts/make-admin.js <uid>`.
+- **Not built yet:** Play Integrity checks, college-email or USN verification and a student appeal flow need decisions and accounts from the college.

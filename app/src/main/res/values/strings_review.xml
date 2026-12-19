@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">Review proofs</string>
+    <string name="review_open">Review proofs (faculty)</string>
+    <string name="review_empty">No proofs waiting for review.</string>
+    <string name="review_approve">Approve</string>
+    <string name="review_reject">Reject</string>
+    <string name="review_reason_hint">Reason (required to reject)</string>
+    <string name="review_map">Open location in Maps</string>
+    <string name="review_failed">Could not save the review. Check your connection and try again.</string>
+    <string name="review_need_reason">Enter a reason to reject.</string>
+</resources>
